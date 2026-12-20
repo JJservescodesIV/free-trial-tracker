@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Free Trial Tracker</title>
-<meta name="claude:search" content="A personal tracker for free trials and introductory offers. Log trials you have running with a countdown to the end date, save offers you want to try later, and archive the ones you have used. A Discover tab searches the web for current free trials by service or category. Styled like tear-off tickets; also known as a subscription trial reminder or free trial manager.">
+<title>Sub & Trial Tracker</title>
+<meta name="claude:search" content="A personal tracker for free trials and introductory offers. Log trials you have running with a countdown to the end date, save offers you want to try later, and archive the ones you have used. Track paid subscriptions, pause them into an inactive archive and reactivate later, and use the Budget tab to forecast 12 months of spending against a monthly limit with scheduled start and stop dates. A Discover tab searches the web for current free trials by service or category. Styled like tear-off tickets; also known as a subscription trial reminder or free trial manager.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -83,13 +83,22 @@ form h2{grid-column:1/-1;margin:0;font:italic 500 20px var(--serif)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--s2);border:1px solid var(--bd);padding:9px 16px;border-radius:8px;font:12.5px var(--mono);opacity:0;pointer-events:none;transition:opacity var(--t),transform var(--t) var(--ease);z-index:90}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:560px){.tix{grid-template-columns:80px 1fr}form{grid-template-columns:1fr}.fld.wide,.fld.chk{grid-column:auto}.panel{padding:14px}}
+.seg{display:flex;gap:6px;margin-bottom:14px}.btn.on{background:var(--s2);color:var(--ink);border-color:var(--mu)}
+.bud{display:grid;gap:18px}.bhead{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}.bhead .fld{width:190px}.bhead .fld.chk{width:auto}
+.meter{height:8px;background:var(--bd);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--tone,var(--teal));transform-origin:left;transform:scaleX(var(--p))}
+.mrow{border:1px solid var(--bd);border-radius:8px;background:var(--s2);margin-bottom:6px}
+.mrow summary{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:9px 12px;cursor:pointer;list-style:none}.mrow summary::-webkit-details-marker{display:none}
+.mrow summary b{font:500 12.5px var(--mono)}.mrow ul{margin:0;padding:2px 12px 10px 88px;color:var(--mu);font-size:12.5px}
+.ev{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px;flex-wrap:wrap}.ev .k{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;border:1px solid;border-radius:20px;padding:2px 8px;color:var(--tone)}.ev .btn{margin-left:auto}
+.wrow{display:flex;gap:8px;align-items:flex-end;grid-column:1/-1}
+h4.sec{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div><div class="eyebrow">TRIAL LEDGER</div><h1>Free Trial Tracker</h1><p class="sub">Know what’s running, what’s ending, and what you’ve already used.</p></div>
+  <div><div class="eyebrow">TRIAL LEDGER</div><h1>Free Trial Tracker</h1><p class="sub">Trials, subscriptions, and a budget that plans when each one starts and stops.</p></div>
   <div class="hbtns"><button class="btn" id="exportBtn" type="button" hidden>Export</button><button class="btn" id="importBtn" type="button">Import</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
 </header>
 <div id="banner" role="status" hidden></div>
@@ -99,6 +108,7 @@ form h2{grid-column:1/-1;margin:0;font:italic 500 20px var(--serif)}
   <div class="tools" id="tools"><input id="q" type="search" placeholder="Search services, plans, notes…" aria-label="Search"><button class="btn pri" id="addBtn" type="button"></button></div>
   <div id="list"></div>
   <div id="discover" hidden></div>
+  <div id="budget" hidden></div>
 </main>
 </div>
 <dialog id="dlg"></dialog>
@@ -108,7 +118,7 @@ form h2{grid-column:1/-1;margin:0;font:italic 500 20px var(--serif)}
 /* ---------- constants ---------- */
 const CATS=['Streaming','Music & Audio','Creative Software','AI & Productivity','VPN & Security','Learning','Gaming','News & Reading','Shopping & Delivery','Other'];
 const OUT={cancelled:['Cancelled in time','teal'],kept:['Converted to paid','gold'],expired:['Expired / unused','mu'],charged:['Charged unexpectedly','rust']};
-const TABS=[['active','Active'],['available','Available'],['archive','Archive'],['discover','Discover']];
+const TABS=[['active','Trials'],['available','Available'],['archive','Used'],['subs','Subscriptions'],['budget','Budget'],['discover','Discover']];
 const KEY='free-trial-tracker:v1';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -124,14 +134,14 @@ const fmt=s=>{const d=parse(s);return d?d.toLocaleDateString(undefined,{month:'s
 const money=n=>'$'+(n%1?n.toFixed(2):String(n));
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(!/^https?:\/\//i.test(s))s='https://'+s;s=s.replace(/^http:\/\//i,'https://');try{return new URL(s).protocol==='https:'?new URL(s).href:''}catch(e){return''}}
 function clean(o){o=o&&typeof o==='object'?o:{};const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>=0?n:null};const dt=v=>parse(v)?v:'';
- return{id:s(o.id,40)||uid(),service:s(o.service,80).trim(),category:CATS.includes(o.category)?o.category:'Other',status:['active','available','archived'].includes(o.status)?o.status:'available',plan:s(o.plan,160),startDate:dt(o.startDate),days:Number.isInteger(+o.days)&&+o.days>0?+o.days:null,endDate:dt(o.endDate),price:num(o.price),cycle:o.cycle==='yr'?'yr':'mo',card:o.card===true,link:normUrl(s(o.link,300)),notes:s(o.notes,600),outcome:OUT[o.outcome]?o.outcome:'expired'}}
+ return{id:s(o.id,40)||uid(),service:s(o.service,80).trim(),category:CATS.includes(o.category)?o.category:'Other',status:['active','available','archived'].includes(o.status)?o.status:'available',plan:s(o.plan,160),startDate:dt(o.startDate),days:Number.isInteger(+o.days)&&+o.days>0?+o.days:null,endDate:dt(o.endDate),price:num(o.price),cycle:o.cycle==='yr'?'yr':'mo',card:o.card===true,link:normUrl(s(o.link,300)),notes:s(o.notes,600),outcome:OUT[o.outcome]?o.outcome:'expired',kind:o.kind==='sub'?'sub':'trial',renewDate:dt(o.renewDate),stopDate:dt(o.stopDate),windows:(Array.isArray(o.windows)?o.windows:[]).slice(0,24).map(w=>w&&typeof w==='object'?{start:dt(w.start),end:dt(w.end)}:null).filter(w=>w&&w.start&&(!w.end||w.end>=w.start))}}
 /* ---------- storage ---------- */
 let persistOK=true;
-function load(){try{const r=localStorage.getItem(KEY);const j=r?JSON.parse(r):{};return{items:(Array.isArray(j.items)?j.items:[]).map(clean).filter(i=>i.service)}}catch(e){persistOK=false;return{items:[]}}}
+function load(){try{const r=localStorage.getItem(KEY);const j=r?JSON.parse(r):{};return{items:(Array.isArray(j.items)?j.items:[]).map(clean).filter(i=>i.service),budget:+j.budget>0?+j.budget:null,trialsInBudget:j.trialsInBudget!==false}}catch(e){persistOK=false;return{items:[],budget:null,trialsInBudget:true}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){persistOK=false}drawBanner()}
 const state=load();
 /* ---------- ui state ---------- */
-let tab='active',q='',dlApi=null,sample=null,canSearch=false,cap='pending',busy=false,dErr='',found=[],searched=false,sources=[],ctl=null,armed=null,armT=0,toastT=0;
+let tab='active',subView='active',q='',dlApi=null,sample=null,canSearch=false,cap='pending',busy=false,dErr='',found=[],searched=false,sources=[],ctl=null,armed=null,armT=0,toastT=0;
 const tabBtns={};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
 function drawBanner(){const b=$('#banner');b.hidden=persistOK;if(!persistOK)b.textContent='Browser storage isn’t available in this view, so changes last only until you close the page. Use Export to keep a copy.'}
@@ -139,15 +149,15 @@ function upsert(o){const i=state.items.findIndex(x=>x.id===o.id);if(i>=0)state.i
 function patch(it,p,msg){Object.assign(it,p);save();render();if(msg)toast(msg)}
 /* ---------- stats / tabs ---------- */
 function renderStats(){
- const act=state.items.filter(i=>i.status==='active');
+ const act=state.items.filter(i=>i.kind==='trial'&&i.status==='active');
  const soon=act.filter(i=>{const d=daysLeft(i.endDate);return d!=null&&d<=7}).length;
- const mo=act.reduce((s,i)=>s+(i.price==null?0:i.cycle==='yr'?i.price/12:i.price),0);
- const cnt=st=>state.items.filter(i=>i.status===st).length;
- const cells=[['Active trials',act.length,'teal'],['Ending within 7 days',soon,soon?'rust':'mu'],['Billing if you keep all',money(Math.round(mo*100)/100)+'/mo',mo?'gold':'mu'],['Saved offers',cnt('available'),'blue'],['Offers used',cnt('archived'),'mu']];
+ const subs=state.items.filter(i=>i.kind==='sub'&&i.status==='active'),mo=subs.reduce((s,i)=>s+mo1(i),0),over=state.budget&&mo>state.budget;
+ const cnt=st=>state.items.filter(i=>i.kind==='trial'&&i.status===st).length;
+ const cells=[['Active trials',act.length,'teal'],['Ending within 7 days',soon,soon?'rust':'mu'],['Active subscriptions',subs.length,'teal'],['Monthly spend'+(state.budget?' (budget '+money(state.budget)+')':''),money(Math.round(mo*100)/100),over?'rust':mo?'gold':'mu'],['Saved offers',cnt('available'),'blue'],['Offers used',cnt('archived'),'mu']];
  $('#stats').replaceChildren(...cells.map(c=>h('div',{class:'stat',style:'--c:var(--'+c[2]+')'},h('span',{text:c[0]}),h('b',{text:String(c[1])}))));
 }
 function buildTabs(){const nav=$('#tabs');for(const[id,l]of TABS){const b=h('button',{class:'tab',type:'button',onclick:()=>{tab=id;q='';$('#q').value='';render()}},l,h('i',{text:'0'}));tabBtns[id]=b;nav.append(b)}}
-function renderTabs(){const n={active:'active',available:'available',archive:'archived'};for(const[id]of TABS){const b=tabBtns[id];b.setAttribute('aria-current',String(tab===id));b.lastChild.textContent=id==='discover'?'':String(state.items.filter(i=>i.status===n[id]).length);b.lastChild.hidden=id==='discover'}}
+function renderTabs(){const n={active:'active',available:'available',archive:'archived'};for(const[id]of TABS){const b=tabBtns[id];b.setAttribute('aria-current',String(tab===id));const none=id==='discover'||id==='budget';b.lastChild.textContent=none?'':String(id==='subs'?state.items.filter(i=>i.kind==='sub'&&i.status==='active').length:state.items.filter(i=>i.kind==='trial'&&i.status===n[id]).length);b.lastChild.hidden=none}}
 /* ---------- cards ---------- */
 const mk=(label,fn,cls)=>h('button',{type:'button',class:'btn '+(cls||''),onclick:fn},label);
 function chips(it){const c=[h('span',{class:'chip',text:it.category})];if(it.days)c.push(h('span',{class:'chip',text:it.days+'-day trial'}));if(it.price!=null)c.push(h('span',{class:'chip',text:money(it.price)+'/'+it.cycle+' after'}));if(it.card)c.push(h('span',{class:'chip warn',text:'Card required'}));return h('div',{class:'chips'},c)}
@@ -170,7 +180,7 @@ function ticket(it){
    (s&&e)&&h('div',{class:'bar',style:'--p:'+p},h('i')),
    dl!=null&&dl<0&&h('div',{class:'alert',text:'The trial date has passed — log what happened.'}),
    tail(it),
-   h('div',{class:'acts'},mk('Cancelled',()=>patch(it,{status:'archived',outcome:'cancelled'},'Archived: cancelled in time')),mk('Keeping (paid)',()=>patch(it,{status:'archived',outcome:'kept'},'Archived: converted to paid')),(dlApi&&it.endDate)&&mk('Remind me',()=>reminder(it)),mk('Edit',()=>openForm(it)),delBtn(it))));
+   h('div',{class:'acts'},mk('Cancelled',()=>patch(it,{status:'archived',outcome:'cancelled'},'Archived: cancelled in time')),mk('Keeping (paid)',()=>keep(it)),(dlApi&&it.endDate)&&mk('Remind me',()=>reminder(it)),mk('Edit',()=>openForm(it)),delBtn(it))));
 }
 function offer(it,used){return h('article',{class:'card'},info(it),used&&h('div',{class:'chips'},h('span',{class:'chip warn',text:'Used before'})),tail(it),
  h('div',{class:'acts'},mk('Start trial',()=>{const t=iso(today());openForm(it,{status:'active',startDate:t,endDate:it.days?addDays(t,it.days):''})},'pri'),mk('Edit',()=>openForm(it)),delBtn(it)))}
@@ -178,17 +188,18 @@ function archived(it){const o=OUT[it.outcome]||OUT.expired;return h('article',{c
  h('div',{class:'acts'},mk('Move to Available',()=>patch(it,{status:'available'},'Moved to Available')),mk('Edit',()=>openForm(it)),delBtn(it)))}
 const EMPTY={active:['No active trials','Add one when you sign up so a charge never surprises you.','Add a trial'],available:['No saved offers','Stash trials you want to try later, or find some in Discover.','Add an offer'],archive:['Nothing archived yet','Finished trials land here so you remember which offers you’ve already used.','Log a used offer']};
 const PRESET={active:{status:'active',startDate:''},available:{status:'available'},archive:{status:'archived'}};
-const ADDL={active:'Add trial',available:'Add offer',archive:'Log used offer'};
+const ADDL={active:'Add trial',available:'Add offer',archive:'Log used offer',subs:'Add subscription'};
+function add(){if(tab==='subs')openSub(null,{status:subView});else openForm(null,PRESET[tab])}
 function renderList(){
- const box=$('#list'),st={active:'active',available:'available',archive:'archived'}[tab],qq=q.trim().toLowerCase();
- let items=state.items.filter(i=>i.status===st&&(!qq||[i.service,i.plan,i.notes,i.category].join(' ').toLowerCase().includes(qq)));
+ const box=$('#list'),isSub=tab==='subs',st=isSub?subView:{active:'active',available:'available',archive:'archived'}[tab],qq=q.trim().toLowerCase();
+ let items=state.items.filter(i=>(i.kind==='sub')===isSub&&i.status===st&&(!qq||[i.service,i.plan,i.notes,i.category].join(' ').toLowerCase().includes(qq)));
  const key=i=>i.endDate||'9999';
  if(tab==='active')items.sort((a,b)=>key(a).localeCompare(key(b)));else if(tab==='archive')items.sort((a,b)=>(b.endDate||b.startDate).localeCompare(a.endDate||a.startDate));else items.sort((a,b)=>a.service.localeCompare(b.service));
- const used=new Set(state.items.filter(i=>i.status==='archived').map(i=>i.service.toLowerCase()));
- if(!items.length){const e=qq?['No matches','Try a different search.']:EMPTY[tab];box.replaceChildren(h('div',{class:'empty'},h('h3',{text:e[0]}),h('div',{text:e[1]}),!qq&&mk(e[2],()=>openForm(null,PRESET[tab]),'pri')));return}
- box.replaceChildren(h('div',{class:'grid'},items.map(i=>tab==='active'?ticket(i):tab==='archive'?archived(i):offer(i,used.has(i.service.toLowerCase())))));
+ const used=new Set(state.items.filter(i=>i.kind==='trial'&&i.status==='archived').map(i=>i.service.toLowerCase()));
+ if(!items.length){const e=qq?['No matches','Try a different search.']:isSub&&subView==='archived'?['No inactive subscriptions','Paused subscriptions are archived here so you can reactivate them later.','Add a subscription']:EMPTY[tab];box.replaceChildren(...(isSub?[segCtl()]:[]),h('div',{class:'empty'},h('h3',{text:e[0]}),h('div',{text:e[1]}),!qq&&mk(e[2],add,'pri')));return}
+ const grid=h('div',{class:'grid'},items.map(i=>isSub?subCard(i):tab==='active'?ticket(i):tab==='archive'?archived(i):offer(i,used.has(i.service.toLowerCase()))));box.replaceChildren(...(isSub?[segCtl(),grid]:[grid]));
 }
-function render(){renderStats();renderTabs();const d=tab==='discover';$('#tools').hidden=d;$('#list').hidden=d;$('#discover').hidden=!d;$('#addBtn').textContent='+ '+(ADDL[tab]||'');if(d)drawDiscover();else renderList()}
+function render(){renderStats();renderTabs();const d=tab==='discover',b=tab==='budget';$('#tools').hidden=d||b;$('#list').hidden=d||b;$('#discover').hidden=!d;$('#budget').hidden=!b;$('#addBtn').textContent='+ '+(ADDL[tab]||'');if(d)drawDiscover();else if(b)renderBudget();else renderList()}
 /* ---------- form ---------- */
 function openForm(it,preset){
  const v=Object.assign({service:'',category:'Other',status:'active',plan:'',startDate:'',days:'',endDate:'',price:'',cycle:'mo',card:false,link:'',notes:'',outcome:'expired'},it||{},preset||{});
@@ -223,6 +234,85 @@ function openForm(it,preset){
  dlg.replaceChildren(form);dlg.showModal();f.service.focus();
 }
 $('#dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+/* ---------- subscriptions ---------- */
+const selH=(o,c)=>h('select',{},o.map(x=>h('option',{value:x[0],selected:x[0]===c},x[1])));
+const fldH=(l,c,cls)=>h('label',{class:'fld '+(cls||'')},h('span',{text:l}),c);
+const r2=n=>Math.round(n*100)/100;
+function mo1(i){return i.price==null?0:i.cycle==='yr'?i.price/12:i.price}
+function addMonths(s,n){const d=parse(s);if(!d)return'';const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
+function nextRenew(i){if(!i.renewDate)return'';const step=i.cycle==='yr'?12:1;let s=i.renewDate,k=0;while(daysLeft(s)<0&&k<600){k++;s=addMonths(i.renewDate,k*step)}return s}
+function keep(it){const had=state.items.some(x=>x.kind==='sub'&&x.status==='active'&&x.service.toLowerCase()===it.service.toLowerCase());
+ if(!had){const d=it.endDate||iso(today());state.items.push(clean({service:it.service,category:it.category,kind:'sub',status:'active',plan:it.plan,price:it.price,cycle:it.cycle,link:it.link,startDate:d,renewDate:d}))}
+ patch(it,{status:'archived',outcome:'kept'},had?'Archived: converted to paid':'Archived and added to Subscriptions')}
+function segCtl(){return h('div',{class:'seg'},[['active','Active'],['archived','Inactive']].map(([k,l])=>h('button',{type:'button',class:'btn'+(subView===k?' on':''),'aria-pressed':String(subView===k),onclick:()=>{subView=k;render();const b=document.querySelector('.seg .on');if(b)b.focus()}},l+' ('+state.items.filter(i=>i.kind==='sub'&&i.status===k).length+')')))}
+function subCard(it){
+ const act=it.status==='active',nr=act?nextRenew(it):'',dl=nr?daysLeft(nr):null,sd=act&&it.stopDate?daysLeft(it.stopDate):null;
+ const wins=it.windows.filter(w=>!w.end||daysLeft(w.end)>=0);
+ return h('article',{class:'card'},h('div',{class:'ttl',text:it.service}),it.plan&&h('div',{class:'plan',text:it.plan}),
+  h('div',{class:'chips'},h('span',{class:'chip',text:it.category}),it.price!=null&&h('span',{class:'chip',text:money(it.price)+'/'+it.cycle+(it.cycle==='yr'?' (≈'+money(r2(mo1(it)))+'/mo)':'')}),nr&&h('span',{class:'chip'+(dl<=3?' warn':' ok'),text:'Renews '+fmt(nr)+(dl===0?' (today)':dl===1?' (tomorrow)':' · '+dl+'d')})),
+  act&&it.stopDate&&h('div',{class:sd<0?'alert':'dates',text:sd<0?'Planned stop date has passed ('+fmt(it.stopDate)+'). Archive it?':'Planned stop: '+fmt(it.stopDate)}),
+  wins.length>0&&h('div',{class:'dates',text:'Scheduled: '+wins.map(w=>fmt(w.start)+' → '+(w.end?fmt(w.end):'open')).join(' · ')}),
+  !act&&it.startDate&&h('div',{class:'dates',text:'Last active from '+fmt(it.startDate)}),tail(it),
+  h('div',{class:'acts'},act?mk('Pause (archive)',()=>patch(it,{status:'archived',stopDate:''},'Archived. Reactivate any time')):mk('Reactivate',()=>patch(it,{status:'active',startDate:iso(today()),renewDate:iso(today()),stopDate:''},'Reactivated'),'pri'),mk('Schedule',()=>openPlan(it)),mk('Edit',()=>openSub(it)),delBtn(it)))}
+function openSub(it,preset){
+ const v=Object.assign({service:'',category:'Other',status:'active',plan:'',price:'',cycle:'mo',startDate:'',renewDate:'',stopDate:'',link:'',notes:''},it||{},preset||{}),f={},dlg=$('#dlg');
+ f.service=h('input',{required:true,maxlength:80,value:v.service,placeholder:'e.g. Splice'});
+ f.category=selH(CATS.map(c=>[c,c]),v.category);f.status=selH([['active','Active'],['archived','Inactive (archived)']],v.status);
+ f.plan=h('input',{maxlength:160,value:v.plan,placeholder:'Plan or tier'});
+ f.price=h('input',{type:'number',min:0,step:'0.01',value:v.price==null?'':v.price,placeholder:'Price'});f.cycle=selH([['mo','per month'],['yr','per year']],v.cycle);
+ f.start=h('input',{type:'date',value:v.startDate});f.renew=h('input',{type:'date',value:v.renewDate});f.stop=h('input',{type:'date',value:v.stopDate});
+ f.link=h('input',{maxlength:300,value:v.link,placeholder:'Account or cancel page'});f.notes=h('textarea',{rows:3,maxlength:600,placeholder:'Login email, cancel steps, why you need it…'},v.notes);
+ const stopW=fldH('Planned stop date',f.stop);stopW.hidden=v.status!=='active';f.status.addEventListener('change',()=>{stopW.hidden=f.status.value!=='active'});
+ const err=h('div',{class:'ferr',role:'alert'});
+ const form=h('form',{onsubmit:ev=>{ev.preventDefault();const sv=f.service.value.trim();if(!sv){err.textContent='Add a service name.';return}
+  if(f.stop.value&&f.start.value&&f.stop.value<f.start.value){err.textContent='The stop date is before the start date.';return}
+  upsert(clean(Object.assign({},it||{},{service:sv,category:f.category.value,kind:'sub',status:f.status.value,plan:f.plan.value,price:f.price.value,cycle:f.cycle.value,startDate:f.start.value,renewDate:f.renew.value,stopDate:f.status.value==='active'?f.stop.value:'',link:f.link.value,notes:f.notes.value})));dlg.close();toast(it?'Saved changes':'Subscription added')}},
+  h('h2',{text:it?'Edit subscription':'New subscription'}),fldH('Service',f.service,'wide'),fldH('Category',f.category),fldH('Status',f.status),fldH('Plan',f.plan,'wide'),fldH('Price',f.price),fldH('Billing',f.cycle),fldH('Subscribed since',f.start),fldH('Next renewal',f.renew),stopW,fldH('Link',f.link,'wide'),fldH('Notes',f.notes,'wide'),err,
+  h('div',{class:'fact'},mk('Cancel',()=>dlg.close()),h('button',{type:'submit',class:'btn pri'},it?'Save changes':'Add')));
+ dlg.replaceChildren(form);dlg.showModal();f.service.focus()}
+function openPlan(it){
+ const dlg=$('#dlg'),ws=it.windows.map(w=>({start:w.start,end:w.end})),rows=h('div',{style:'display:contents'}),err=h('div',{class:'ferr',role:'alert'});
+ function draw(){rows.replaceChildren(...ws.map((w,i)=>h('div',{class:'wrow'},fldH('Start',h('input',{type:'date',value:w.start,onchange:e=>{w.start=e.target.value}})),fldH('Stop (optional)',h('input',{type:'date',value:w.end,onchange:e=>{w.end=e.target.value}})),mk('Remove',()=>{ws.splice(i,1);draw()}))),...(ws.length?[]:[h('div',{class:'plan',style:'grid-column:1/-1',text:'No scheduled periods yet.'})]))}
+ draw();
+ const form=h('form',{onsubmit:ev=>{ev.preventDefault();const bad=ws.find(w=>!w.start||(w.end&&w.end<w.start));if(bad){err.textContent=bad.start?'A stop date is before its start date.':'Every period needs a start date.';return}
+  patch(it,{windows:ws.map(w=>({start:w.start,end:w.end||''}))},'Schedule saved');dlg.close()}},
+  h('h2',{text:'Schedule: '+it.service}),h('div',{class:'plan',style:'grid-column:1/-1',text:'Add the periods you plan to be subscribed. They feed the Budget forecast and the start/stop reminders.'}),rows,err,
+  h('div',{class:'fact'},mk('Add period',()=>{ws.push({start:iso(today()),end:''});draw()}),mk('Cancel',()=>dlg.close()),h('button',{type:'submit',class:'btn pri'},'Save schedule')));
+ dlg.replaceChildren(form);dlg.showModal()}
+/* ---------- budget ---------- */
+function forecast(){const t=today(),ms=[];for(let k=0;k<12;k++){const a=new Date(t.getFullYear(),t.getMonth()+k,1),b=new Date(t.getFullYear(),t.getMonth()+k+1,0);ms.push({a:iso(a),b:iso(b),label:a.toLocaleDateString(undefined,{month:'short',year:'2-digit'}),items:[]})}
+ for(const it of state.items){let rs;
+  if(it.kind==='sub'){rs=it.windows.map(w=>[w.start,w.end||'9999-12-31']);if(it.status==='active')rs.push([it.startDate||'0000-01-01',it.stopDate||'9999-12-31'])}
+  else if(state.trialsInBudget&&it.status==='active'&&it.endDate&&it.price!=null)rs=[[it.endDate,'9999-12-31']];else continue;
+  if(mo1(it)>0)for(const m of ms)if(rs.some(r=>r[0]<=m.b&&r[1]>=m.a))m.items.push(it)}
+ ms.forEach(m=>{m.total=m.items.reduce((s,i)=>s+mo1(i),0)});return ms}
+function due(){const t=iso(today()),out=[];for(const it of state.items){if(it.kind!=='sub')continue;
+ if(it.status==='archived'){const w=it.windows.find(w=>w.start<=t&&(!w.end||w.end>=t));if(w)out.push({it,msg:'is scheduled to be active (since '+fmt(w.start)+')',label:'Reactivate',fn:()=>patch(it,{status:'active',startDate:t,renewDate:t,stopDate:w.end||''},'Reactivated'+(w.end?' until '+fmt(w.end):''))})}
+ else if(it.stopDate&&it.stopDate<t)out.push({it,msg:'had a planned stop on '+fmt(it.stopDate),label:'Archive now',fn:()=>patch(it,{status:'archived',stopDate:''},'Archived')})}
+ return out}
+function events(){const t=iso(today()),ev=[];for(const it of state.items){if(it.kind!=='sub')continue;
+ if(it.status==='active'&&it.stopDate&&it.stopDate>=t)ev.push({d:it.stopDate,k:'stop',it});
+ for(const w of it.windows){if(w.start>=t)ev.push({d:w.start,k:'start',it});if(w.end&&w.end>=t)ev.push({d:w.end,k:'stop',it})}}
+ return ev.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,30)}
+async function remind(ev){const e=ev.d.replace(/-/g,''),n=addDays(ev.d,1).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),t=(ev.k==='start'?'Start ':'Stop ')+ev.it.service;
+ const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Free Trial Tracker//EN','BEGIN:VEVENT','UID:'+ev.it.id+ev.k+e+'@free-trial-tracker','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+e,'DTEND;VALUE=DATE:'+n,'SUMMARY:'+esc(t),'BEGIN:VALARM','TRIGGER:-PT15H','ACTION:DISPLAY','DESCRIPTION:'+esc(t+' tomorrow'),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ try{await dlApi.save({filename:(ev.it.service.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'sub')+'-'+ev.k+'.ics',data});toast('Reminder file ready')}catch(x){if(!x||x.code!=='declined')toast('Couldn’t save the file here')}}
+function renderBudget(){
+ const box=$('#budget'),ms=forecast(),bd=state.budget,subs=state.items.filter(i=>i.kind==='sub'&&i.status==='active'),cur=subs.reduce((s,i)=>s+mo1(i),0),max=Math.max(bd||0,...ms.map(m=>m.total),1);
+ const bin=h('input',{type:'number',min:0,step:'0.01',value:bd==null?'':bd,placeholder:'e.g. 120',onchange:e=>{const n=parseFloat(e.target.value);state.budget=isFinite(n)&&n>0?n:null;save();render()}});
+ const chk=h('input',{type:'checkbox',checked:state.trialsInBudget,onchange:e=>{state.trialsInBudget=e.target.checked;save();render()}});
+ const ratio=bd?cur/bd:0,tone=bd?(ratio>1?'rust':ratio>.85?'gold':'teal'):'mu';
+ const dues=due(),evs=events();
+ if(!state.items.some(i=>i.kind==='sub')&&!ms.some(m=>m.total)){box.replaceChildren(h('div',{class:'empty'},h('h3',{text:'Nothing to forecast yet'}),h('div',{text:'Add the subscriptions you pay for, then schedule when you’ll need each one.'}),mk('Go to Subscriptions',()=>{tab='subs';render()},'pri')));return}
+ box.replaceChildren(h('div',{class:'bud'},
+  h('div',{},h('div',{class:'bhead'},fldH('Monthly budget (USD)',bin),h('label',{class:'fld chk'},chk,h('span',{text:'Include trials that would convert to paid'}))),
+   h('div',{style:'margin-top:12px'},h('div',{class:'meter',style:'--p:'+Math.min(1,ratio)+';--tone:var(--'+tone+')'},h('i')),
+    h('div',{class:'dates',style:'margin-top:6px',text:bd?money(r2(cur))+' of '+money(bd)+' per month right now · '+(cur>bd?money(r2(cur-bd))+' over':money(r2(bd-cur))+' left'):'Set a monthly budget to see how your plan measures up. Yearly plans are counted as price ÷ 12.'}))),
+  dues.length>0&&h('div',{},h('h4',{class:'sec',text:'Needs action'}),dues.map(d=>h('div',{class:'ev',style:'--tone:var(--gold)'},h('b',{text:d.it.service}),h('span',{class:'plan',text:d.msg}),mk(d.label,d.fn,'pri')))),
+  h('div',{},h('h4',{class:'sec',text:'Next 12 months'}),ms.map(m=>{const over=bd&&m.total>bd,t=over?'rust':bd&&m.total>bd*.85?'gold':'teal';
+   return h('details',{class:'mrow'},h('summary',{},h('b',{text:m.label}),h('div',{class:'meter',style:'--p:'+(m.total/max)+';--tone:var(--'+t+')'},h('i')),h('b',{text:money(r2(m.total))+(over?' · over by '+money(r2(m.total-bd)):'')})),
+    h('ul',{},m.items.length?m.items.map(i=>h('li',{text:i.service+' — '+money(r2(mo1(i)))+(i.kind==='trial'?' (trial converts)':'')})):h('li',{text:'No paid services'})))})),
+  h('div',{},h('h4',{class:'sec',text:'Scheduled starts & stops'}),evs.length?evs.map(ev=>h('div',{class:'ev',style:'--tone:var(--'+(ev.k==='start'?'teal':'rust')+')'},h('span',{class:'k',text:ev.k==='start'?'Start':'Stop'}),h('b',{text:ev.it.service}),h('span',{class:'plan',text:fmt(ev.d)}),dlApi&&mk('Remind me',()=>remind(ev)))):h('div',{class:'plan',text:'Nothing scheduled. Use Schedule on a subscription to plan when you’ll need it.'}))))}
 /* ---------- discover ---------- */
 function buildDiscover(){
  const box=$('#discover');
@@ -246,7 +336,7 @@ function drawDiscover(){
  else if(busy)st.append(h('span',{class:'spin'}),'Searching for current offers…',mk('Stop',()=>ctl&&ctl.abort()));
  else if(dErr)st.append(dErr);
  else if(!canSearch)st.append('Live web search isn’t enabled here, so results come from general knowledge and may be out of date.');
- const used=new Set(state.items.filter(i=>i.status==='archived').map(i=>i.service.toLowerCase()));
+ const used=new Set(state.items.filter(i=>i.kind==='trial'&&i.status==='archived').map(i=>i.service.toLowerCase()));
  const out=[];
  if(searched&&!busy&&!dErr&&!found.length)out.push(h('div',{class:'empty'},h('h3',{text:'No new offers found'}),h('div',{text:'Try a different name or category. Services you already track are skipped.'})));
  if(found.length){out.push(h('div',{class:'grid'},found.map(r=>resultCard(r,used.has(r.service.toLowerCase())))));
@@ -268,10 +358,10 @@ async function doSearch(query){
 $('#exportBtn').addEventListener('click',async()=>{if(!dlApi)return;try{await dlApi.save({filename:'free-trial-tracker-'+iso(today())+'.json',data:JSON.stringify(state,null,2)});toast('Export saved')}catch(e){if(!e||e.code!=='declined')toast('Couldn’t save the file here')}});
 $('#importBtn').addEventListener('click',()=>$('#importFile').click());
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e6){toast('File is too large');return}
- const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result),arr=Array.isArray(j)?j:j.items;if(!Array.isArray(arr))throw 0;const inc=arr.map(clean).filter(i=>i.service),m=new Map(state.items.map(i=>[i.id,i]));inc.forEach(i=>m.set(i.id,i));state.items=[...m.values()];save();render();toast('Imported '+inc.length+(inc.length===1?' item':' items'))}catch(x){toast('Import failed: not a valid export')}};rd.readAsText(f)});
+ const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result),arr=Array.isArray(j)?j:j.items;if(!Array.isArray(arr))throw 0;const inc=arr.map(clean).filter(i=>i.service),m=new Map(state.items.map(i=>[i.id,i]));inc.forEach(i=>m.set(i.id,i));state.items=[...m.values()];if(!Array.isArray(j)&&+j.budget>0)state.budget=+j.budget;save();render();toast('Imported '+inc.length+(inc.length===1?' item':' items'))}catch(x){toast('Import failed: not a valid export')}};rd.readAsText(f)});
 /* ---------- wiring ---------- */
 $('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
-$('#addBtn').addEventListener('click',()=>openForm(null,PRESET[tab]));
+$('#addBtn').addEventListener('click',add);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 buildTabs();buildDiscover();drawBanner();render();
 (async()=>{try{const c=window.claude;if(!c){cap='none';drawDiscover();return}
