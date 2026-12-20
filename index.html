@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Free Trial Tracker</title>
+<meta name="claude:search" content="A personal tracker for free trials and introductory offers. Log trials you have running with a countdown to the end date, save offers you want to try later, and archive the ones you have used. A Discover tab searches the web for current free trials by service or category. Styled like tear-off tickets; also known as a subscription trial reminder or free trial manager.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F1EA;--s1:#FBF9F4;--s2:#F0ECE2;--bd:#D9D3C4;--ink:#1D2429;--mu:#5B6770;--gold:#8A6D00;--teal:#2F7466;--rust:#A8432A;--blue:#3D5F85;--on:#fff;--r:10px;--t:160ms;--ease:cubic-bezier(.2,.7,.2,1);--serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181D;--s1:#1A2129;--s2:#212A33;--bd:#2B3540;--ink:#EAE5D9;--mu:#9AA7B1;--gold:#D4AF37;--teal:#5BB09E;--rust:#E0775A;--blue:#8CA9C9;--on:#0F1720;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12181D;--s1:#1A2129;--s2:#212A33;--bd:#2B3540;--ink:#EAE5D9;--mu:#9AA7B1;--gold:#D4AF37;--teal:#5BB09E;--rust:#E0775A;--blue:#8CA9C9;--on:#0F1720;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.eyebrow{font:500 10.5px var(--mono);letter-spacing:.16em;color:var(--gold)}
+h1{font:italic 500 32px/1.1 var(--serif);margin:4px 0}
+.sub{margin:0;color:var(--mu)}
+.hbtns{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--bd);border-radius:7px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:var(--mu);transition:color var(--t),border-color var(--t),transform var(--t) var(--ease)}
+.btn:hover{color:var(--ink);border-color:var(--mu)}.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--rust);border-color:var(--rust)}
+#banner{margin:0 0 12px;padding:9px 12px;border:1px solid var(--gold);border-radius:8px;color:var(--gold);font-size:12.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px}
+.stat b{display:block;font:500 22px var(--mono);margin-top:4px;color:var(--c,var(--ink))}
+.stat span{font-size:11.5px;color:var(--mu)}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:7px;padding:10px 15px;border:1px solid var(--bd);border-bottom:none;border-radius:10px 10px 0 0;background:var(--s2);color:var(--mu);cursor:pointer;font:500 11.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;position:relative;top:1px}
+.tab[aria-current="true"]{background:var(--s1);color:var(--ink);border-bottom:1px solid var(--s1)}
+.tab i{font-style:normal;background:var(--bd);border-radius:9px;padding:0 6px;font-size:10px}
+.panel{background:var(--s1);border:1px solid var(--bd);border-radius:0 10px 10px 10px;padding:18px;min-height:46vh}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.tools input,.fld input,.fld select,.fld textarea,.dq input{background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:9px 10px;font-size:13px;width:100%}
+.tools input{flex:1;min-width:170px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;transition:transform var(--t) var(--ease)}
+.tix{display:grid;grid-template-columns:92px 1fr;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;transition:transform var(--t) var(--ease)}
+.card:hover,.tix:hover{transform:translateY(-1px)}
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-right:2px dashed var(--bd);color:var(--tone);position:relative;text-align:center}
+.stub::before,.stub::after{content:"";position:absolute;right:-8px;width:14px;height:14px;border-radius:50%;background:var(--s1);border:1px solid var(--bd)}
+.stub::before{top:-8px}.stub::after{bottom:-8px}
+.stub b{font:500 30px/1 var(--mono)}
+.stub small{font:10px var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-top:6px}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.ttl{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.plan{color:var(--mu);font-size:12.5px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:11px var(--mono);border:1px solid var(--bd);border-radius:20px;padding:2px 8px;color:var(--mu)}
+.chip.warn{color:var(--rust);border-color:var(--rust)}.chip.ok{color:var(--teal);border-color:var(--teal)}
+.dates{font-size:12px;color:var(--mu)}
+.bar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tone);transform-origin:left;transform:scaleX(var(--p))}
+.note{font-size:12.5px;color:var(--mu);background:var(--s1);border-radius:6px;padding:7px 9px;overflow-wrap:anywhere}
+.alert{font-size:12px;color:var(--rust)}
+.lnk{color:var(--blue);font-size:12px;text-decoration:none}.lnk:hover{text-decoration:underline}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.stamp{align-self:flex-start;transform:rotate(-4deg);border:2.5px double var(--tone);color:var(--tone);border-radius:6px;padding:3px 9px;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.empty{text-align:center;padding:48px 16px;color:var(--mu)}
+.empty h3{font:italic 500 19px var(--serif);color:var(--ink);margin:0 0 4px}
+.empty .btn{margin-top:12px}
+.dq{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dq input{flex:1;min-width:180px}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#dstatus{min-height:20px;margin-bottom:12px;color:var(--mu);font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spin{width:12px;height:12px;border:2px solid var(--bd);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.srcs{margin-top:14px;font-size:12px;color:var(--mu)}.srcs a{color:var(--blue);margin-right:10px}
+dialog{border:1px solid var(--bd);background:var(--s1);color:var(--ink);border-radius:12px;padding:0;width:min(540px,calc(100% - 24px));max-height:90vh}
+dialog::backdrop{background:rgba(8,11,14,.65)}
+form{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form h2{grid-column:1/-1;margin:0;font:italic 500 20px var(--serif)}
+.fld{display:flex;flex-direction:column;gap:5px}.fld.wide{grid-column:1/-1}
+.fld span{font:10.5px var(--mono);letter-spacing:.06em;color:var(--mu);text-transform:uppercase}
+.fld.chk{flex-direction:row;align-items:center;gap:8px}.fld.chk input{width:auto}
+.ferr{grid-column:1/-1;color:var(--rust);font-size:12.5px;min-height:0}
+.fact{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--s2);border:1px solid var(--bd);padding:9px 16px;border-radius:8px;font:12.5px var(--mono);opacity:0;pointer-events:none;transition:opacity var(--t),transform var(--t) var(--ease);z-index:90}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:560px){.tix{grid-template-columns:80px 1fr}form{grid-template-columns:1fr}.fld.wide,.fld.chk{grid-column:auto}.panel{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="eyebrow">TRIAL LEDGER</div><h1>Free Trial Tracker</h1><p class="sub">Know what’s running, what’s ending, and what you’ve already used.</p></div>
+  <div class="hbtns"><button class="btn" id="exportBtn" type="button" hidden>Export</button><button class="btn" id="importBtn" type="button">Import</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+</header>
+<div id="banner" role="status" hidden></div>
+<section class="stats" id="stats" aria-label="Summary"></section>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+<main class="panel">
+  <div class="tools" id="tools"><input id="q" type="search" placeholder="Search services, plans, notes…" aria-label="Search"><button class="btn pri" id="addBtn" type="button"></button></div>
+  <div id="list"></div>
+  <div id="discover" hidden></div>
+</main>
+</div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+/* ---------- constants ---------- */
+const CATS=['Streaming','Music & Audio','Creative Software','AI & Productivity','VPN & Security','Learning','Gaming','News & Reading','Shopping & Delivery','Other'];
+const OUT={cancelled:['Cancelled in time','teal'],kept:['Converted to paid','gold'],expired:['Expired / unused','mu'],charged:['Charged unexpectedly','rust']};
+const TABS=[['active','Active'],['available','Available'],['archive','Archive'],['discover','Discover']];
+const KEY='free-trial-tracker:v1';
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+function h(tag,a,...kids){const e=document.createElement(tag);for(const k in(a||{})){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const addDays=(s,n)=>{const d=parse(s);if(!d)return'';d.setDate(d.getDate()+n);return iso(d)};
+const daysLeft=s=>{const d=parse(s);return d?Math.round((d-today())/864e5):null};
+const fmt=s=>{const d=parse(s);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—'};
+const money=n=>'$'+(n%1?n.toFixed(2):String(n));
+function normUrl(s){s=(s||'').trim();if(!s)return'';if(!/^https?:\/\//i.test(s))s='https://'+s;s=s.replace(/^http:\/\//i,'https://');try{return new URL(s).protocol==='https:'?new URL(s).href:''}catch(e){return''}}
+function clean(o){o=o&&typeof o==='object'?o:{};const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>=0?n:null};const dt=v=>parse(v)?v:'';
+ return{id:s(o.id,40)||uid(),service:s(o.service,80).trim(),category:CATS.includes(o.category)?o.category:'Other',status:['active','available','archived'].includes(o.status)?o.status:'available',plan:s(o.plan,160),startDate:dt(o.startDate),days:Number.isInteger(+o.days)&&+o.days>0?+o.days:null,endDate:dt(o.endDate),price:num(o.price),cycle:o.cycle==='yr'?'yr':'mo',card:o.card===true,link:normUrl(s(o.link,300)),notes:s(o.notes,600),outcome:OUT[o.outcome]?o.outcome:'expired'}}
+/* ---------- storage ---------- */
+let persistOK=true;
+function load(){try{const r=localStorage.getItem(KEY);const j=r?JSON.parse(r):{};return{items:(Array.isArray(j.items)?j.items:[]).map(clean).filter(i=>i.service)}}catch(e){persistOK=false;return{items:[]}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){persistOK=false}drawBanner()}
+const state=load();
+/* ---------- ui state ---------- */
+let tab='active',q='',dlApi=null,sample=null,canSearch=false,cap='pending',busy=false,dErr='',found=[],searched=false,sources=[],ctl=null,armed=null,armT=0,toastT=0;
+const tabBtns={};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
+function drawBanner(){const b=$('#banner');b.hidden=persistOK;if(!persistOK)b.textContent='Browser storage isn’t available in this view, so changes last only until you close the page. Use Export to keep a copy.'}
+function upsert(o){const i=state.items.findIndex(x=>x.id===o.id);if(i>=0)state.items[i]=o;else state.items.push(o);save();render()}
+function patch(it,p,msg){Object.assign(it,p);save();render();if(msg)toast(msg)}
+/* ---------- stats / tabs ---------- */
+function renderStats(){
+ const act=state.items.filter(i=>i.status==='active');
+ const soon=act.filter(i=>{const d=daysLeft(i.endDate);return d!=null&&d<=7}).length;
+ const mo=act.reduce((s,i)=>s+(i.price==null?0:i.cycle==='yr'?i.price/12:i.price),0);
+ const cnt=st=>state.items.filter(i=>i.status===st).length;
+ const cells=[['Active trials',act.length,'teal'],['Ending within 7 days',soon,soon?'rust':'mu'],['Billing if you keep all',money(Math.round(mo*100)/100)+'/mo',mo?'gold':'mu'],['Saved offers',cnt('available'),'blue'],['Offers used',cnt('archived'),'mu']];
+ $('#stats').replaceChildren(...cells.map(c=>h('div',{class:'stat',style:'--c:var(--'+c[2]+')'},h('span',{text:c[0]}),h('b',{text:String(c[1])}))));
+}
+function buildTabs(){const nav=$('#tabs');for(const[id,l]of TABS){const b=h('button',{class:'tab',type:'button',onclick:()=>{tab=id;q='';$('#q').value='';render()}},l,h('i',{text:'0'}));tabBtns[id]=b;nav.append(b)}}
+function renderTabs(){const n={active:'active',available:'available',archive:'archived'};for(const[id]of TABS){const b=tabBtns[id];b.setAttribute('aria-current',String(tab===id));b.lastChild.textContent=id==='discover'?'':String(state.items.filter(i=>i.status===n[id]).length);b.lastChild.hidden=id==='discover'}}
+/* ---------- cards ---------- */
+const mk=(label,fn,cls)=>h('button',{type:'button',class:'btn '+(cls||''),onclick:fn},label);
+function chips(it){const c=[h('span',{class:'chip',text:it.category})];if(it.days)c.push(h('span',{class:'chip',text:it.days+'-day trial'}));if(it.price!=null)c.push(h('span',{class:'chip',text:money(it.price)+'/'+it.cycle+' after'}));if(it.card)c.push(h('span',{class:'chip warn',text:'Card required'}));return h('div',{class:'chips'},c)}
+function delBtn(it){const b=mk('Delete',()=>{if(armed===it.id){clearTimeout(armT);armed=null;state.items=state.items.filter(x=>x.id!==it.id);save();render();toast('Removed')}else{armed=it.id;b.textContent='Confirm?';b.classList.add('danger');clearTimeout(armT);armT=setTimeout(()=>{armed=null;b.textContent='Delete';b.classList.remove('danger')},3000)}});return b}
+function info(it){return[h('div',{class:'ttl',text:it.service}),it.plan&&h('div',{class:'plan',text:it.plan}),chips(it)]}
+function tail(it){return[it.notes&&h('div',{class:'note',text:it.notes}),it.link&&h('a',{class:'lnk',href:it.link,target:'_blank',rel:'noopener noreferrer'},'Open site ↗')]}
+function esc(s){return s.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n')}
+function ics(it){const e=it.endDate.replace(/-/g,''),n=addDays(it.endDate,1).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Free Trial Tracker//EN','BEGIN:VEVENT','UID:'+it.id+'@free-trial-tracker','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+e,'DTEND;VALUE=DATE:'+n,'SUMMARY:'+esc('Trial ends: '+it.service+' — cancel or keep'),'DESCRIPTION:'+esc((it.price!=null?'Bills '+money(it.price)+'/'+it.cycle+' if kept. ':'')+(it.link||'')),'BEGIN:VALARM','TRIGGER:-PT15H','ACTION:DISPLAY','DESCRIPTION:Trial ends tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+async function reminder(it){try{await dlApi.save({filename:(it.service.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'trial')+'-reminder.ics',data:ics(it)});toast('Reminder file ready')}catch(e){if(!e||e.code!=='declined')toast('Couldn’t save the file here')}}
+function ticket(it){
+ const dl=daysLeft(it.endDate),s=parse(it.startDate),e=parse(it.endDate);
+ const tone=dl==null?'mu':dl<=3?'rust':dl<=7?'gold':'teal';
+ const lab=dl==null?'no end date':dl<0?'days past end':dl===0?'ends today':dl===1?'day left':'days left';
+ const p=s&&e&&e>s?Math.min(1,Math.max(0,(today()-s)/(e-s))):0;
+ return h('article',{class:'tix',style:'--tone:var(--'+tone+')'},
+  h('div',{class:'stub'},h('b',{text:dl==null?'—':String(Math.abs(dl))}),h('small',{text:lab})),
+  h('div',{class:'body'},info(it),
+   it.endDate&&h('div',{class:'dates',text:(it.startDate?fmt(it.startDate)+' → ':'Ends ')+fmt(it.endDate)}),
+   (s&&e)&&h('div',{class:'bar',style:'--p:'+p},h('i')),
+   dl!=null&&dl<0&&h('div',{class:'alert',text:'The trial date has passed — log what happened.'}),
+   tail(it),
+   h('div',{class:'acts'},mk('Cancelled',()=>patch(it,{status:'archived',outcome:'cancelled'},'Archived: cancelled in time')),mk('Keeping (paid)',()=>patch(it,{status:'archived',outcome:'kept'},'Archived: converted to paid')),(dlApi&&it.endDate)&&mk('Remind me',()=>reminder(it)),mk('Edit',()=>openForm(it)),delBtn(it))));
+}
+function offer(it,used){return h('article',{class:'card'},info(it),used&&h('div',{class:'chips'},h('span',{class:'chip warn',text:'Used before'})),tail(it),
+ h('div',{class:'acts'},mk('Start trial',()=>{const t=iso(today());openForm(it,{status:'active',startDate:t,endDate:it.days?addDays(t,it.days):''})},'pri'),mk('Edit',()=>openForm(it)),delBtn(it)))}
+function archived(it){const o=OUT[it.outcome]||OUT.expired;return h('article',{class:'card',style:'--tone:var(--'+o[1]+')'},h('div',{class:'stamp',text:o[0]}),info(it),(it.startDate||it.endDate)&&h('div',{class:'dates',text:fmt(it.startDate)+' → '+fmt(it.endDate)}),tail(it),
+ h('div',{class:'acts'},mk('Move to Available',()=>patch(it,{status:'available'},'Moved to Available')),mk('Edit',()=>openForm(it)),delBtn(it)))}
+const EMPTY={active:['No active trials','Add one when you sign up so a charge never surprises you.','Add a trial'],available:['No saved offers','Stash trials you want to try later, or find some in Discover.','Add an offer'],archive:['Nothing archived yet','Finished trials land here so you remember which offers you’ve already used.','Log a used offer']};
+const PRESET={active:{status:'active',startDate:''},available:{status:'available'},archive:{status:'archived'}};
+const ADDL={active:'Add trial',available:'Add offer',archive:'Log used offer'};
+function renderList(){
+ const box=$('#list'),st={active:'active',available:'available',archive:'archived'}[tab],qq=q.trim().toLowerCase();
+ let items=state.items.filter(i=>i.status===st&&(!qq||[i.service,i.plan,i.notes,i.category].join(' ').toLowerCase().includes(qq)));
+ const key=i=>i.endDate||'9999';
+ if(tab==='active')items.sort((a,b)=>key(a).localeCompare(key(b)));else if(tab==='archive')items.sort((a,b)=>(b.endDate||b.startDate).localeCompare(a.endDate||a.startDate));else items.sort((a,b)=>a.service.localeCompare(b.service));
+ const used=new Set(state.items.filter(i=>i.status==='archived').map(i=>i.service.toLowerCase()));
+ if(!items.length){const e=qq?['No matches','Try a different search.']:EMPTY[tab];box.replaceChildren(h('div',{class:'empty'},h('h3',{text:e[0]}),h('div',{text:e[1]}),!qq&&mk(e[2],()=>openForm(null,PRESET[tab]),'pri')));return}
+ box.replaceChildren(h('div',{class:'grid'},items.map(i=>tab==='active'?ticket(i):tab==='archive'?archived(i):offer(i,used.has(i.service.toLowerCase())))));
+}
+function render(){renderStats();renderTabs();const d=tab==='discover';$('#tools').hidden=d;$('#list').hidden=d;$('#discover').hidden=!d;$('#addBtn').textContent='+ '+(ADDL[tab]||'');if(d)drawDiscover();else renderList()}
+/* ---------- form ---------- */
+function openForm(it,preset){
+ const v=Object.assign({service:'',category:'Other',status:'active',plan:'',startDate:'',days:'',endDate:'',price:'',cycle:'mo',card:false,link:'',notes:'',outcome:'expired'},it||{},preset||{});
+ const f={},dlg=$('#dlg');
+ const sel=(o,c)=>h('select',{},o.map(x=>h('option',{value:x[0],selected:x[0]===c},x[1])));
+ const fld=(l,c,cls)=>h('label',{class:'fld '+(cls||'')},h('span',{text:l}),c);
+ f.service=h('input',{required:true,maxlength:80,value:v.service,placeholder:'e.g. Spotify Premium'});
+ f.category=sel(CATS.map(c=>[c,c]),v.category);
+ f.status=sel([['active','Active trial'],['available','Available offer'],['archived','Used / archived']],v.status);
+ f.plan=h('input',{maxlength:160,value:v.plan,placeholder:'Plan or what the offer includes'});
+ f.start=h('input',{type:'date',value:v.startDate});
+ f.days=h('input',{type:'number',min:1,max:3650,value:v.days==null?'':v.days,placeholder:'e.g. 30'});
+ f.end=h('input',{type:'date',value:v.endDate});
+ f.price=h('input',{type:'number',min:0,step:'0.01',value:v.price==null?'':v.price,placeholder:'After trial'});
+ f.cycle=sel([['mo','per month'],['yr','per year']],v.cycle);
+ f.card=h('input',{type:'checkbox',checked:v.card});
+ f.link=h('input',{maxlength:300,value:v.link,placeholder:'Offer or cancel page'});
+ f.outcome=sel(Object.keys(OUT).map(k=>[k,OUT[k][0]]),v.outcome);
+ f.notes=h('textarea',{rows:3,maxlength:600,placeholder:'Promo code, how to cancel, region limits…'},v.notes);
+ const outW=fld('Outcome',f.outcome);
+ const sync=()=>{const d=parseInt(f.days.value,10);if(parse(f.start.value)&&d>0)f.end.value=addDays(f.start.value,d)};
+ f.start.addEventListener('input',sync);f.days.addEventListener('input',sync);
+ f.status.addEventListener('change',()=>{outW.hidden=f.status.value!=='archived'});outW.hidden=v.status!=='archived';
+ const err=h('div',{class:'ferr',role:'alert'});
+ const form=h('form',{onsubmit:ev=>{ev.preventDefault();const sv=f.service.value.trim();if(!sv){err.textContent='Add a service name.';return}
+  if(f.start.value&&f.end.value&&f.end.value<f.start.value){err.textContent='The end date is before the start date.';return}
+  upsert(clean({id:it&&it.id,service:sv,category:f.category.value,status:f.status.value,plan:f.plan.value,startDate:f.start.value,days:f.days.value,endDate:f.end.value,price:f.price.value,cycle:f.cycle.value,card:f.card.checked,link:f.link.value,notes:f.notes.value,outcome:f.outcome.value}));dlg.close();toast(it?'Saved changes':'Added')}},
+  h('h2',{text:it?'Edit entry':'New entry'}),fld('Service',f.service,'wide'),fld('Category',f.category),fld('Status',f.status),fld('Plan / offer',f.plan,'wide'),
+  fld('Start date',f.start),fld('Trial length (days)',f.days),fld('Ends on',f.end),outW,fld('Price after trial',f.price),fld('Billing',f.cycle),
+  h('label',{class:'fld chk wide'},f.card,h('span',{text:'Card required to start'})),fld('Link',f.link,'wide'),fld('Notes',f.notes,'wide'),err,
+  h('div',{class:'fact'},mk('Cancel',()=>dlg.close()),h('button',{type:'submit',class:'btn pri'},it?'Save changes':'Add')));
+ dlg.replaceChildren(form);dlg.showModal();f.service.focus();
+}
+$('#dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+/* ---------- discover ---------- */
+function buildDiscover(){
+ const box=$('#discover');
+ const go=t=>doSearch(t);
+ box.append(h('div',{class:'dq'},h('input',{id:'dq',placeholder:'A service (Adobe, Spotify) or a kind (podcast hosting, mixing plugins)…','aria-label':'Search offers',onkeydown:e=>{if(e.key==='Enter')go($('#dq').value)}}),h('button',{class:'btn pri',id:'dgo',type:'button',onclick:()=>go($('#dq').value)},'Find offers')),
+  h('div',{class:'cats',id:'dcats'},CATS.filter(c=>c!=='Other').map(c=>h('button',{class:'btn',type:'button',onclick:()=>go('major '+c+' services'),text:c}))),
+  h('div',{id:'dstatus'}),h('div',{id:'dres'}));
+}
+function resultCard(r,used){
+ const save=()=>{r.saved=true;state.items.push(r);save2();toast('Saved to Available')};
+ return h('article',{class:'card'},info(r),used&&h('div',{class:'chips'},h('span',{class:'chip warn',text:'Used before'})),tail(r),
+  h('div',{class:'acts'},h('button',{type:'button',class:'btn'+(r.saved?'':' pri'),disabled:r.saved,onclick:save},r.saved?'Saved ✓':'Save to Available'),
+   mk('Track now',()=>{const t=iso(today());openForm(null,Object.assign({},r,{id:'',status:'active',startDate:t,endDate:r.days?addDays(t,r.days):''}))})))}
+function save2(){save();renderStats();renderTabs();drawDiscover()}
+function drawDiscover(){
+ const st=$('#dstatus'),res=$('#dres'),off=busy||cap!=='ok';
+ $('#dgo').disabled=off;$('#dq').disabled=cap!=='ok';$('#dcats').querySelectorAll('button').forEach(b=>b.disabled=off);
+ st.replaceChildren();
+ if(cap==='pending')st.append('Checking whether offer search is available…');
+ else if(cap==='none')st.append('Offer search needs Claude access, which isn’t available in this view. You can still add offers by hand.');
+ else if(busy)st.append(h('span',{class:'spin'}),'Searching for current offers…',mk('Stop',()=>ctl&&ctl.abort()));
+ else if(dErr)st.append(dErr);
+ else if(!canSearch)st.append('Live web search isn’t enabled here, so results come from general knowledge and may be out of date.');
+ const used=new Set(state.items.filter(i=>i.status==='archived').map(i=>i.service.toLowerCase()));
+ const out=[];
+ if(searched&&!busy&&!dErr&&!found.length)out.push(h('div',{class:'empty'},h('h3',{text:'No new offers found'}),h('div',{text:'Try a different name or category. Services you already track are skipped.'})));
+ if(found.length){out.push(h('div',{class:'grid'},found.map(r=>resultCard(r,used.has(r.service.toLowerCase())))));
+  out.push(h('div',{class:'srcs'},'Offers change often. Check the terms on the site before you sign up.',sources.length?h('div',{},'Sources: ',sources.map(s=>{const u=normUrl(s&&s.url);return u&&h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},String(s.title||u).slice(0,60))})):null))}
+ res.replaceChildren(...out);
+}
+function parseOffers(t){const m=t.match(/\[[\s\S]*\]/);if(!m)throw 0;const arr=JSON.parse(m[0]);if(!Array.isArray(arr))throw 0;
+ const have=new Set(state.items.filter(i=>i.status!=='archived').map(i=>i.service.toLowerCase())),seen=new Set();
+ return arr.slice(0,10).map(o=>{o=o&&typeof o==='object'?o:{};return clean({service:o.service,category:o.category,plan:o.offer,days:o.days,price:o.priceAfter,cycle:o.cycle,card:o.card===true,link:o.url,notes:o.note})}).filter(i=>{const k=i.service.toLowerCase();if(!k||have.has(k)||seen.has(k))return false;seen.add(k);return true})}
+async function doSearch(query){
+ query=(query||'').trim().slice(0,120);if(!query||busy||!sample)return;
+ busy=true;dErr='';found=[];sources=[];searched=false;ctl=new AbortController();drawDiscover();
+ const prompt='Today is '+iso(today())+'. Find free trials or introductory free offers that are currently available for: '+query+'.\nPrefer official pages. Return ONLY a JSON array (no prose, no code fences) of up to 8 objects with these keys: service (string), category (one of '+CATS.join(' | ')+'), offer (short string: what is free and for how long), days (integer trial length, or null), card (true if a payment card is required, false if not, null if unknown), priceAfter (number in USD per billing period, or null), cycle ("mo" or "yr"), url (official https URL of the offer page), note (one short caution such as new customers only or region limits).\nInclude only offers you found evidence for in search results; use null for anything uncertain.';
+ try{const r=await sample(prompt,{signal:ctl.signal,webSearch:canSearch});found=parseOffers(r.text);sources=Array.isArray(r.sources)?r.sources:[];searched=true}
+ catch(e){const c=e&&e.code;if(c==='cancelled')dErr='';else if(c==='not_granted')dErr='Access was declined, so offer search is off for now.';else if(c==='rate_limited')dErr='Too many requests. Wait a moment and try again.';else if(e===0||e instanceof SyntaxError)dErr='Couldn’t read the results. Try a narrower search.';else dErr='The search failed. Try again in a moment.'}
+ finally{busy=false;ctl=null;drawDiscover()}
+}
+/* ---------- import / export ---------- */
+$('#exportBtn').addEventListener('click',async()=>{if(!dlApi)return;try{await dlApi.save({filename:'free-trial-tracker-'+iso(today())+'.json',data:JSON.stringify(state,null,2)});toast('Export saved')}catch(e){if(!e||e.code!=='declined')toast('Couldn’t save the file here')}});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e6){toast('File is too large');return}
+ const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result),arr=Array.isArray(j)?j:j.items;if(!Array.isArray(arr))throw 0;const inc=arr.map(clean).filter(i=>i.service),m=new Map(state.items.map(i=>[i.id,i]));inc.forEach(i=>m.set(i.id,i));state.items=[...m.values()];save();render();toast('Imported '+inc.length+(inc.length===1?' item':' items'))}catch(x){toast('Import failed: not a valid export')}};rd.readAsText(f)});
+/* ---------- wiring ---------- */
+$('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
+$('#addBtn').addEventListener('click',()=>openForm(null,PRESET[tab]));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+buildTabs();buildDiscover();drawBanner();render();
+(async()=>{try{const c=window.claude;if(!c){cap='none';drawDiscover();return}
+ dlApi=await c.use('downloads');$('#exportBtn').hidden=!dlApi;
+ sample=await c.use('sample');cap=sample?'ok':'none';
+ if(sample){try{canSearch=!!(await sample.limits()).webSearch}catch(e){}}
+ }catch(e){cap='none'}render()})();
+})();
+</script>
+</body>
+</html>
